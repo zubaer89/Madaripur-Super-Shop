@@ -1,71 +1,200 @@
 
-const SHEET_NAME = "Orders";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Madaripur Super Shop</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f7f3;color:#18392c}
+header{background:#124c37;color:white;padding:18px 5%;position:sticky;top:0;z-index:10;box-shadow:0 3px 15px #0002}
+nav{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#c9ed84}
+.search{padding:12px;border-radius:25px;border:0;width:min(350px,100%)}
+.cart{background:#c9ed84;color:#124c37;border:0;padding:12px 18px;border-radius:25px;cursor:pointer;font-weight:bold}
+.hero{margin:25px 5%;background:linear-gradient(120deg,#124c37,#397c54);color:white;border-radius:22px;padding:55px 30px;animation:fadeIn .8s}
+.hero h1{font-size:clamp(30px,5vw,48px);margin-bottom:15px}
+.hero p{line-height:1.7;color:#e3f0e6}
+.hero button{margin-top:20px;background:#c9ed84;border:0;padding:13px 20px;border-radius:25px;font-weight:bold;cursor:pointer}
+.categories{display:flex;gap:10px;overflow:auto;padding:15px 5%}
+.categories button{white-space:nowrap;padding:10px 15px;border:1px solid #dce5dc;border-radius:25px;background:white;cursor:pointer}
+.categories button.active{background:#124c37;color:white}
+main{padding:10px 5% 50px}
+.heading{display:flex;justify-content:space-between;align-items:center;margin:15px 0}
+.heading h2{font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:17px}
+.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 16px #00000009;transition:.25s;animation:fadeIn .45s}
+.card:hover{transform:translateY(-6px);box-shadow:0 12px 25px #17442b20}
+.card img{width:100%;height:170px;object-fit:cover;background:#e8eee8}
+.info{padding:13px}
+.brand{font-size:11px;color:#829087}
+.name{font-weight:bold;font-size:14px;margin:7px 0;min-height:35px}
+.price{color:#17563b;font-weight:bold}
+.add{border:0;border-radius:50%;width:32px;height:32px;background:#c9ed84;color:#124c37;font-size:21px;cursor:pointer;transition:.2s}
+.add:hover{transform:rotate(90deg) scale(1.1)}
+.row{display:flex;align-items:center;justify-content:space-between}
+footer{text-align:center;background:#124c37;color:white;padding:30px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:950px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.card img{height:135px}.hero{padding:35px 20px}.logo{font-size:20px}}
+/* Cart modal */
+#cartModal{display:none;position:fixed;inset:0;background:#0008;z-index:30;justify-content:center;align-items:center;padding:15px}
+.modal{background:white;padding:22px;border-radius:18px;width:min(500px,100%);max-height:90vh;overflow:auto}
+.modal input,.modal textarea,.modal select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:9px}
+.modal button{cursor:pointer}
+</style>
+</head>
+<body>
 
-function doPost(e) {
-  try {
-    const data = JSON.parse(e.postData.contents);
+<header>
+<nav>
+<div class="logo">MADARIPUR <span>SUPER SHOP</span></div>
+<input class="search" id="search" placeholder="Search products..." oninput="render()">
+<button class="cart" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+</nav>
+</header>
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = ss.getSheetByName(SHEET_NAME);
+<section class="hero">
+<h1>Everything You Need,<br>All in One Place!</h1>
+<p>Groceries, snacks, drinks, cosmetics, household essentials and more.<br>
+Shop conveniently from Madaripur Super Shop.</p>
+<button onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop Now ↓</button>
+</section>
 
-    if (!sheet) {
-      sheet = ss.insertSheet(SHEET_NAME);
-    }
+<div class="categories" id="categories"></div>
 
-    // Header তৈরি
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow([
-        "Order ID",
-        "Order Date",
-        "Customer Name",
-        "Phone",
-        "Address",
-        "Products",
-        "Payment Method",
-        "Order Note",
-        "Total Amount",
-        "Order Status"
-      ]);
-    }
+<main id="shop">
+<div class="heading">
+<h2>Our Products</h2>
+<span id="count">200 Products</span>
+</div>
+<div class="grid" id="products"></div>
+</main>
 
-    // Products list
-    const productText = (data.items || []).map(item =>
-      `${item.name} (${item.brand || ""}) | Qty: ${item.quantity} | Price: ${item.price} | Subtotal: ${item.subtotal}`
-    ).join("\n");
+<footer>
+<h2>MADARIPUR SUPER SHOP</h2>
+<p>Quality products • Everyday value • Friendly service</p>
+<p>© 2026 Madaripur Super Shop</p>
+</footer>
 
-    // Save order
-    sheet.appendRow([
-      data.orderId || "",
-      data.date || new Date(),
-      data.customerName || "",
-      data.phone || "",
-      data.address || "",
-      productText,
-      data.payment || "",
-      data.note || "",
-      data.total || 0,
-      "Pending"
-    ]);
+<div id="cartModal">
+<div class="modal">
+<div class="row"><h2>Your Cart</h2><button onclick="closeCart()">✕</button></div>
+<div id="cartItems"></div>
+<h3 id="total" style="margin:15px 0">Total: ৳0</h3>
+<h3>Customer Details</h3>
+<form id="orderForm" onsubmit="submitOrder(event)">
+<input name="name" placeholder="Full Name" required>
+<input name="phone" placeholder="Mobile Number" required>
+<textarea name="address" placeholder="Delivery Address" required></textarea>
+<select name="payment" required>
+<option value="">Payment method</option>
+<option>Cash on Delivery</option>
+<option>bKash</option><option>Nagad</option>
+</select>
+<textarea name="note" placeholder="Order note (optional)"></textarea>
+<button type="submit" style="background:#124c37;color:white;border:0;padding:13px;border-radius:10px;width:100%">Confirm Order</button>
+</form>
+</div>
+</div>
 
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        success: true,
-        message: "Order saved successfully"
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
+<script>
+const sheetURL="https://script.google.com/macros/s/AKfycbwdkS_o7EDc9dsR0f2asvOJBImNSGlvRgYC1txVXh-4If1nJ38mRnpg9JBjQcsOP8og/exec";
 
-  } catch (error) {
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        success: false,
-        error: error.message
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
+const catalog={
+"Grocery & Staples":"Miniket Rice,Nazirshail Rice,Basmati Rice,Chinigura Rice,Brown Rice,Atta,Maida,Suji,Chira,Muri,Masoor Dal,Moong Dal,Chana Dal,Motor Dal,Chickpeas,Soybean Oil,Mustard Oil,Olive Oil,Coconut Oil,Sugar,Brown Sugar,Salt,Turmeric Powder,Chili Powder,Coriander Powder,Cumin Powder,Garam Masala,Biryani Masala,Black Pepper,Tea Leaves",
+"Snacks & Biscuits":"Potato Chips,Cheese Chips,Masala Chips,Pringles Original,Kurkure,Mr Twist,Cheese Balls,Popcorn,Salted Crackers,Oreo Biscuits,Marie Biscuits,Digestive Biscuits,Butter Cookies,Chocolate Cookies,Cream Biscuits,Toast Biscuits,Wafer Biscuits,Cake Bar,Cup Cake,Chocolate Muffin,Instant Noodles,Cup Noodles,Pasta,Macaroni,Vermicelli",
+"Beverages":"Coca-Cola,Pepsi,Sprite,Fanta,7UP,Mountain Dew,Mirinda,Mojo,RC Cola,Pran Mango Juice,Frutika Mango Juice,Orange Juice,Apple Juice,Lemon Juice,Mineral Water,Sparkling Water,Energy Drink,Malt Beverage,Instant Coffee,Green Tea",
+"Cosmetics & Personal Care":"Sunsilk Shampoo,Head & Shoulders Shampoo,Dove Shampoo,Pantene Shampoo,Clear Shampoo,Dove Soap,Lux Soap,Lifebuoy Soap,Dettol Soap,Pears Soap,Face Wash,Pond's Cream,Nivea Cream,Vaseline Lotion,Body Spray,Deodorant,Hair Oil,Coconut Hair Oil,Toothpaste,Toothbrush,Mouthwash,Shaving Cream,Razor,Hand Sanitizer,Lip Balm",
+"Household & Cleaning":"Wheel Washing Powder,Surf Excel Detergent,Ariel Detergent,Tide Detergent,Vim Dishwashing Liquid,Dishwashing Bar,Toilet Cleaner,Floor Cleaner,Glass Cleaner,Bleaching Powder,Fabric Softener,Laundry Soap,Air Freshener,Mosquito Coil,Mosquito Spray,Tissue Box,Toilet Tissue,Kitchen Tissue,Garbage Bags,Sponge,Scrub Pad,Hand Wash,Liquid Detergent,Bathroom Cleaner,Disinfectant",
+"Fruits & Vegetables":"Potato,Onion,Garlic,Ginger,Tomato,Cucumber,Carrot,Green Chili,Red Chili,Brinjal,Cauliflower,Cabbage,Broccoli,Spinach,Coriander Leaves,Lettuce,Lemon,Green Papaya,Pumpkin,Bitter Gourd,Bottle Gourd,Banana,Apple,Orange,Mango",
+"Dairy & Frozen Food":"Milk,Powder Milk,UHT Milk,Yogurt,Sweet Yogurt,Butter,Cheese,Cheese Slices,Ghee,Eggs,Ice Cream,Frozen Chicken,Chicken Nuggets,Chicken Sausage,French Fries,Frozen Paratha,Frozen Roti,Frozen Fish,Frozen Meatballs,Frozen Vegetables",
+"Baby Products":"Baby Diapers,Baby Wipes,Baby Shampoo,Baby Lotion,Baby Powder,Baby Soap,Baby Feeding Bottle,Baby Food,Baby Cream,Baby Toothbrush",
+"Kitchen & Daily Essentials":"Plastic Storage Container,Lunch Box,Water Bottle,Glass,Mug,Plate,Spoon Set,Kitchen Knife,Food Storage Bag,Aluminum Foil",
+"Chocolate & Candy":"Dairy Milk Chocolate,KitKat,Snickers,Twix,Mars,Ferrero Rocher,Candy,Lollipop,Jelly,Bubble Gum"
+};
+
+const brands={
+"Miniket Rice":"ACI Pure","Nazirshail Rice":"Fresh","Basmati Rice":"Pran","Chinigura Rice":"Rupchanda",
+"Oreo Biscuits":"Oreo","Pringles Original":"Pringles","Coca-Cola":"Coca-Cola","Pepsi":"Pepsi",
+"Sprite":"Sprite","Fanta":"Fanta","7UP":"7UP","Mojo":"Mojo","Sunsilk Shampoo":"Sunsilk",
+"Dove Soap":"Dove","Lux Soap":"Lux","Dettol Soap":"Dettol","Pond's Cream":"Pond's",
+"Surf Excel Detergent":"Surf Excel","Ariel Detergent":"Ariel","Vim Dishwashing Liquid":"Vim",
+"Milk":"Aarong Dairy","Powder Milk":"Dano","Ice Cream":"Igloo","Baby Diapers":"Pampers",
+"Baby Food":"Cerelac","KitKat":"Nestle","Snickers":"Mars","Ferrero Rocher":"Ferrero"
+};
+
+let products=[],id=1;
+for(const [cat,names] of Object.entries(catalog)){
+  names.split(",").forEach(name=>{
+    products.push({id:id++,name,cat,brand:brands[name]||"Popular Brand",
+      price:30+(id*37)%450});
+  });
 }
-
-function doGet() {
-  return ContentService.createTextOutput(
-    "Madaripur Super Shop Order System is running!"
-  );
+let selected="All",cart={};
+const cats=["All",...Object.keys(catalog)];
+function imageURL(p){
+ return "https://loremflickr.com/500/500/"+encodeURIComponent(p.name+" grocery product packaging");
 }
+function makeCategories(){
+ document.getElementById("categories").innerHTML=cats.map(c=>
+ `<button class="${c===selected?'active':''}" onclick="setCategory('${c}')">${c}</button>`).join("");
+}
+function setCategory(c){selected=c;makeCategories();render();}
+function render(){
+ const q=document.getElementById("search").value.toLowerCase();
+ let list=products.filter(p=>(selected==="All"||p.cat===selected)&&
+ (p.name.toLowerCase().includes(q)||p.cat.toLowerCase().includes(q)||p.brand.toLowerCase().includes(q)));
+ document.getElementById("count").textContent=list.length+" Products";
+ document.getElementById("products").innerHTML=list.map(p=>`
+ <div class="card">
+ <img src="${imageURL(p)}" alt="${p.name}" loading="lazy" onerror="this.src='https://placehold.co/500x500?text=Product+Image'">
+ <div class="info">
+ <div class="brand">${p.brand} · ${p.cat}</div>
+ <div class="name">${p.name}</div>
+ <div class="row"><span class="price">৳${p.price}</span>
+ <button class="add" onclick="add(${p.id})">+</button></div>
+ </div></div>`).join("");
+}
+function add(id){cart[id]=(cart[id]||0)+1;updateCart();alert("Added to cart!");}
+function updateCart(){
+ let count=Object.values(cart).reduce((a,b)=>a+b,0);
+ document.getElementById("cartCount").textContent=count;
+ let entries=Object.entries(cart);
+ document.getElementById("cartItems").innerHTML=entries.map(([id,qty])=>{
+ let p=products.find(x=>x.id==id);
+ return `<div class="row" style="padding:10px 0;border-bottom:1px solid #eee">
+ <div>${p.name}<br>৳${p.price} × ${qty}</div>
+ <div><button onclick="changeQty(${id},-1)">−</button>
+ ${qty}<button onclick="changeQty(${id},1)">+</button></div></div>`;
+ }).join("")||"<p>Your cart is empty.</p>";
+ let total=entries.reduce((s,[id,q])=>s+products.find(p=>p.id==id).price*q,0);
+ document.getElementById("total").textContent="Total: ৳"+total;
+}
+function changeQty(id,n){cart[id]=(cart[id]||0)+n;if(cart[id]<=0)delete cart[id];updateCart();}
+function openCart(){document.getElementById("cartModal").style.display="flex";updateCart();}
+function closeCart(){document.getElementById("cartModal").style.display="none";}
+async function submitOrder(e){
+ e.preventDefault();
+ if(!Object.keys(cart).length){alert("Cart is empty!");return;}
+ let f=new FormData(e.target);
+ let items=Object.entries(cart).map(([id,q])=>{
+ let p=products.find(x=>x.id==id);return {name:p.name,brand:p.brand,category:p.cat,price:p.price,quantity:q,subtotal:p.price*q};
+ });
+ let total=items.reduce((a,b)=>a+b.subtotal,0);
+ let order={orderId:"MSS-"+Date.now(),date:new Date().toISOString(),
+ customerName:f.get("name"),phone:f.get("phone"),address:f.get("address"),
+ payment:f.get("payment"),note:f.get("note"),items:items,total:total};
+ try{
+ await fetch(sheetURL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(order)});
+ alert("Order submitted! We will contact you soon.");
+ cart={};updateCart();e.target.reset();closeCart();
+ }catch(err){alert("Order could not be sent. Please try again.");}
+}
+makeCategories();render();updateCart();
+</script>
+</body>
+</html>
+
